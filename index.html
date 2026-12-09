@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2A2D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MiniPEZ</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1E2A2D;
+  --ink-2: #4A5558;
+  --ink-3: #6B7477;
+  --bg: #F6F2EA;
+  --card: #FFFDF8;
+  --line: #D9CFBD;
+  --gold: #8A6420;
+  --gold-mark: #9A7127;
+  --gold-soft: #F1E6CF;
+  --good: #0A7A1E;
+  --good-soft: #E3F2E1;
+  --warn: #8A5A00;
+  --warn-bg: #FFF1CC;
+  --warn-line: #F2B93B;
+  --bad: #B3261E;
+  --bad-mark: #DC3C3D;
+  --bad-soft: #FBE4E2;
+  --quiet: #E9E4DA;
+  --radius: 16px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 19px; line-height: 1.4; -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.app { max-width: 560px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+/* header */
+header.top { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #F6F2EA; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+header.top h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: 0.01em; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 14px; font-size: 16px; border: 0; min-height: 44px; }
+.chip.on { background: #2F4A3A; color: #E3F2E1; }
+.chip.off { background: #F6F2EA; color: var(--ink); font-weight: 700; }
+.chip.busy { background: #4A5558; color: #F6F2EA; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+.simbar { background: #3B2F14; color: #FFE9B8; padding: 10px 16px; font-size: 16px; }
+.simbar b { color: #FFF4D6; }
+.simbar .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.simbar button { background: #FFE9B8; color: #3B2F14; border: 0; border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 700; min-height: 44px; }
+.testbar { background: var(--warn-bg); color: var(--warn); padding: 8px 16px; font-size: 16px; border-bottom: 1px solid var(--warn-line); }
+
+main { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+h2 { font-size: 21px; margin: 4px 0 0; }
+h3 { font-size: 18px; margin: 0 0 8px; }
+p { margin: 0; }
+.muted { color: var(--ink-3); }
+.small { font-size: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+
+/* big status card */
+.status { border-width: 2px; }
+.status .label { font-size: 17px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+.status .big { font-size: 46px; line-height: 1.05; font-weight: 800; }
+.status .sub { font-size: 19px; color: var(--ink-2); }
+.status.due { background: var(--warn-bg); border-color: var(--warn-line); }
+.status.due .label { color: var(--warn); }
+.status.snoozed { background: #EEF0F7; border-color: #AEB6D6; }
+.status.quiet { background: var(--quiet); }
+.status.stale .big { color: var(--ink-2); }
+
+/* buttons */
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; border-radius: 14px; border: 2px solid var(--ink); background: var(--card); font-size: 19px; font-weight: 700; padding: 12px 16px; text-align: center; }
+.btn.primary { background: var(--ink); color: #F6F2EA; }
+.btn.gold { background: var(--gold); border-color: var(--gold); color: #FFF; }
+.btn.quiet-btn { border-color: var(--line); font-weight: 600; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.btn .hint { font-weight: 500; font-size: 16px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+
+/* feeling buttons */
+.feel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.feel button { min-height: 76px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 10px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.feel button b { font-size: 19px; }
+.feel button span { font-size: 15px; color: var(--ink-3); }
+.feel button.sel { border-color: var(--ink); background: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--ink); }
+
+/* severity rows */
+.sev { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.sev:first-of-type { border-top: 0; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.seg button { min-height: 48px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); font-size: 16px; font-weight: 600; padding: 4px; }
+.seg button.sel { border-color: var(--ink); background: var(--ink); color: #F6F2EA; }
+
+label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+label.field .muted { font-weight: 400; }
+input[type=time], input[type=text], input[type=number], select, textarea { min-height: 52px; border: 2px solid var(--line); border-radius: 12px; background: #FFF; padding: 8px 12px; font-size: 19px; width: 100%; }
+textarea { min-height: 84px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
+.toggle input { width: 30px; height: 30px; accent-color: var(--ink); }
+.stepper { display: grid; grid-template-columns: 64px 1fr 64px; gap: 10px; align-items: center; }
+.stepper button { min-height: 56px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); font-size: 26px; font-weight: 700; }
+.stepper .val { text-align: center; font-size: 26px; font-weight: 800; }
+.timesrow { display: grid; grid-template-columns: 1fr 56px; gap: 10px; }
+.timesrow button { border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-size: 22px; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg2 button { min-height: 56px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-weight: 700; padding: 6px; }
+.seg2 button.sel { border-color: var(--ink); background: var(--ink); color: #F6F2EA; }
+
+/* stats */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.tile .n { font-size: 32px; font-weight: 800; line-height: 1.1; }
+.tile .t { font-size: 16px; color: var(--ink-2); }
+.tile .d { font-size: 14px; color: var(--ink-3); margin-top: 2px; }
+.ranges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ranges button { min-height: 48px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); font-weight: 700; }
+.ranges button.sel { background: var(--ink); color: #F6F2EA; border-color: var(--ink); }
+
+/* day rows */
+details.day { border-top: 1px solid var(--line); padding: 10px 0; }
+details.day:first-of-type { border-top: 0; }
+details.day summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-height: 48px; }
+details.day summary::-webkit-details-marker { display: none; }
+.dayhead { display: flex; justify-content: space-between; gap: 8px; font-size: 17px; }
+.dayhead b { font-weight: 700; }
+.evlist { margin: 8px 0 0; padding: 0; list-style: none; font-size: 16px; display: flex; flex-direction: column; gap: 4px; }
+.evlist li { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 15px; color: var(--ink-2); align-items: center; }
+.legend svg { vertical-align: middle; }
+
+table.t { width: 100%; border-collapse: collapse; font-size: 16px; }
+table.t th { text-align: left; font-size: 14px; color: var(--ink-3); font-weight: 700; padding: 6px 4px; border-bottom: 2px solid var(--line); }
+table.t td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.entry { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: start; border-top: 1px solid var(--line); padding-top: 10px; }
+.entry:first-child { border-top: 0; padding-top: 0; }
+.entry button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-size: 20px; }
+
+.note { font-size: 15px; color: var(--ink-3); }
+.warnline { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 12px; padding: 10px 12px; font-size: 16px; color: #5C3C00; }
+.badline { background: var(--bad-soft); border: 1px solid #E8A39F; border-radius: 12px; padding: 10px 12px; font-size: 16px; color: #7A1A14; }
+.okline { background: var(--good-soft); border: 1px solid #9CCB98; border-radius: 12px; padding: 10px 12px; font-size: 16px; color: #144D18; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 17px; }
+.kv span:nth-child(odd) { color: var(--ink-2); }
+.kv span:nth-child(even) { font-weight: 700; text-align: right; }
+
+/* chart */
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .tip { position: absolute; pointer-events: none; background: var(--ink); color: #F6F2EA; font-size: 15px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); display: none; }
+
+/* bottom nav */
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav.tabs .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+nav.tabs button { border: 0; background: none; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--ink-3); }
+nav.tabs button svg { width: 26px; height: 26px; }
+nav.tabs button.sel { color: var(--ink); }
+nav.tabs button.sel::before { content: ""; position: absolute; }
+nav.tabs button.sel span { border-bottom: 3px solid var(--gold); padding-bottom: 1px; }
+
+/* toast + dialog */
+.toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #F6F2EA; padding: 14px 18px; border-radius: 14px; font-size: 17px; max-width: 92vw; width: 520px; z-index: 20; display: none; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
+.toast button { background: #F6F2EA; color: var(--ink); border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; min-height: 44px; }
+.scrim { position: fixed; inset: 0; background: rgba(20,26,28,0.55); z-index: 30; display: none; align-items: flex-end; justify-content: center; }
+.dialog { background: var(--card); width: 100%; max-width: 560px; border-radius: 20px 20px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.dialog h3 { font-size: 21px; }
+
+/* printable report */
+#report { display: none; background: #FFF; color: #000; font-family: "Times New Roman", Times, serif; padding: 24px; }
+#report h1 { font-size: 26px; margin: 0 0 4px; }
+#report h2 { font-size: 19px; margin: 22px 0 8px; border-bottom: 1px solid #999; padding-bottom: 4px; }
+#report p, #report td, #report th, #report li { font-size: 14px; }
+#report table { border-collapse: collapse; width: 100%; }
+#report th, #report td { border-bottom: 1px solid #CCC; padding: 4px 6px; text-align: left; vertical-align: top; }
+#report td.num, #report th.num { text-align: right; }
+#report .bar { display: flex; gap: 10px; margin: 0 0 16px; }
+#report .bar button { font-family: var(--font); min-height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid #1E2A2D; background: #FFF; font-weight: 700; }
+#report .bar button.p { background: #1E2A2D; color: #FFF; }
+#report .tiles4 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#report .tiles4 div { border: 1px solid #BBB; padding: 6px 8px; }
+#report .tiles4 b { font-size: 20px; display: block; }
+body.reporting .app, body.reporting nav.tabs { display: none; }
+body.reporting #report { display: block; }
+@media print {
+  #report .bar { display: none; }
+  #report { padding: 0; }
+  @page { margin: 16mm; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .status .big { transition: color 0.2s; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>MiniPEZ</h1>
+    <button id="connChip" class="chip off" aria-live="polite"></button>
+  </header>
+  <div id="simbar" class="simbar" hidden></div>
+  <div id="testbar" class="testbar" hidden>The pendant is in TEST_MODE: every “minute” is one second.</div>
+  <main id="view"></main>
+</div>
+
+<nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
+<div id="toast" class="toast" role="status"></div>
+<div id="scrim" class="scrim"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<div id="report"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   MiniPEZ companion app
+   Talks to the pendant (firmware v2) over the Nordic UART service.
+   Everything is stored on this phone (localStorage). No server.
+   ===================================================================== */
+
+const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';  // we write here
+const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';  // pendant notifies here
+
+const EV = ['POWER_UP','DOSE','EARLY','REOPEN','DUE','BATTERY','CLOCK_SET','SNOOZE','NO_SNOOZE','MISSED','MANUAL','SETTINGS'];
+const T = Object.fromEntries(EV.map((n, i) => [n, i]));
+const DOSE_TYPES = new Set([T.DOSE, T.EARLY, T.MANUAL]);
+const SRC = ['pendant', 'button', 'app'];
+
+const STATES = [
+  { id: 'off',  name: 'Off',  hint: 'Slow, stiff or shaky' },
+  { id: 'on',   name: 'On',   hint: 'Moving well' },
+  { id: 'dysk', name: 'On, extra movements', hint: 'Not bothering me' },
+  { id: 'tdysk', name: 'On, troublesome movements', hint: 'Extra movements bother me' },
+];
+const STATE_NAME = Object.fromEntries(STATES.map(s => [s.id, s.name]));
+const SYMPTOMS = [
+  { id: 'tremor', name: 'Tremor' },
+  { id: 'stiff', name: 'Stiffness' },
+  { id: 'slow', name: 'Slowness' },
+  { id: 'walk', name: 'Walking or freezing' },
+  { id: 'balance', name: 'Balance' },
+  { id: 'tired', name: 'Tiredness' },
+];
+const SEV = ['None', 'Mild', 'Moderate', 'Severe'];
+const BINS = [
+  { lo: 0, hi: 30, label: '0–30' },
+  { lo: 30, hi: 60, label: '30–60' },
+  { lo: 60, hi: 90, label: '60–90' },
+  { lo: 90, hi: 120, label: '90–120' },
+  { lo: 120, hi: 1e9, label: '120+' },
+];
+const CFG_DEFAULTS = { mode: 0, iv: 120, rem: 5, snz: 10, snzMax: 2, qOn: 1, qs: 1320, qe: 420, early: 60, cover: 30, esc: 15, giveUp: 60, times: [] };
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const fmtTime = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fmtDay = ms => new Date(ms).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+const fmtDayLong = ms => new Date(ms).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+const minToHM = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+const minToClock = m => { const d = new Date(); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return fmtTime(d); };
+const clockToMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+function fmtDur(min) {
+  min = Math.round(min);
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+const localDate = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const startOfDay = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// The pendant counts in "local seconds": the phone's wall clock read as if it were UTC.
+const msToLocalEpoch = ms => Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60;
+function localEpochToMs(t) {
+  const d = new Date(t * 1000);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()).getTime();
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// localStorage can be missing or throw (private mode, some embedded views): never let that break the app
+const LS = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+/* ---------- storage ---------- */
+let simMode = false;
+let store = null;
+const emptyStore = () => ({ v: 1, entries: {}, sync: null, diary: [], status: null, cfg: null, prefs: { onTimeMin: 15, name: '' }, tablets: null });
+const storeKey = () => simMode ? 'minipez.sim' : 'minipez.real';
+function loadStore() {
+  try { store = Object.assign(emptyStore(), JSON.parse(LS.get(storeKey()) || '{}')); }
+  catch (e) { store = emptyStore(); }
+  store.prefs = Object.assign({ onTimeMin: 15, name: '' }, store.prefs || {});
+}
+function saveStore() {
+  if (!LS.set(storeKey(), JSON.stringify(store))) toast('Could not save on this phone. Back up your data from More.');
+}
+
+/* ---------- link: Web Bluetooth or the simulator ---------- */
+class Link {
+  constructor() { this.buf = ''; this.waiters = []; this.queue = Promise.resolve(); this.onLine = null; this.onDrop = null; this.connected = false; }
+  feed(text) {
+    this.buf += text;
+    let i;
+    while ((i = this.buf.indexOf('\n')) >= 0) {
+      const line = this.buf.slice(0, i).replace(/\r$/, '');
+      this.buf = this.buf.slice(i + 1);
+      if (line) this.dispatch(line);
+    }
+  }
+  dispatch(line) {
+    for (const w of this.waiters.slice()) {
+      if (line.startsWith('#')) w.lines.push(line);
+      if (w.done(line)) { this.waiters.splice(this.waiters.indexOf(w), 1); clearTimeout(w.timer); w.resolve(w.lines); }
+    }
+    if (this.onLine) this.onLine(line);
+  }
+  // Send one command; resolve with the #-lines up to the one `done` accepts.
+  request(cmd, done, timeout = 8000) {
+    const run = () => new Promise((resolve, reject) => {
+      const w = { lines: [], done, resolve };
+      w.timer = setTimeout(() => { this.waiters.splice(this.waiters.indexOf(w), 1); reject(new Error('No answer from the pendant')); }, timeout);
+      this.waiters.push(w);
+      this.write(cmd + '\n').catch(e => { clearTimeout(w.timer); this.waiters.splice(this.waiters.indexOf(w), 1); reject(e); });
+    });
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => {});
+    return p;
+  }
+  fire(cmd) { const p = this.queue.then(() => this.write(cmd + '\n')); this.queue = p.catch(() => {}); return p; }
+}
+
+class BleLink extends Link {
+  constructor(device) { super(); this.device = device; this.rx = null; }
+  async open() {
+    this.device.addEventListener('gattserverdisconnected', () => { this.connected = false; if (this.onDrop) this.onDrop(); });
+    const server = await this.device.gatt.connect();
+    const svc = await server.getPrimaryService(NUS);
+    this.rx = await svc.getCharacteristic(NUS_RX);
+    const tx = await svc.getCharacteristic(NUS_TX);
+    tx.addEventListener('characteristicvaluechanged', ev => this.feed(new TextDecoder().decode(ev.target.value)));
+    // The first time, this is where the phone asks for the PIN. Retry while she types it.
+    let lastErr;
+    for (let i = 0; i < 4; i++) {
+      try { await tx.startNotifications(); this.connected = true; return; }
+      catch (e) { lastErr = e; await sleep(2500); }
+    }
+    throw lastErr;
+  }
+  async write(text) {
+    const bytes = new TextEncoder().encode(text);
+    for (let i = 0; i < bytes.length; i += 20) {
+      const chunk = bytes.slice(i, i + 20);
+      if (this.rx.writeValueWithResponse) await this.rx.writeValueWithResponse(chunk);
+      else await this.rx.writeValue(chunk);
+    }
+  }
+  close() { try { this.device.gatt.disconnect(); } catch (e) {} this.connected = false; }
+}
+
+/* A pendant in software: the firmware v2 logic, in real time. */
+class SimPendant {
+  constructor(onText, saved) {
+    this.onText = onText;
+    const s = saved || {};
+    this.cfg = Object.assign({}, CFG_DEFAULTS, s.cfg || {});
+    this.log = s.log || [];
+    this.lid = s.lid || (1 + Math.floor(Math.random() * 65000));
+    this.base = 0;
+    this.power = (s.power || 0) + 1;
+    this.boot = Date.now();
+    this.clockAt = 0;
+    this.haveDose = false; this.lastDose = 0;
+    this.anchor = 0; this.anchorIsDose = false;
+    this.dueLogged = false; this.dueSince = 0; this.nextRem = 0; this.snz = 0; this.snzUntil = 0;
+    this.headShut = true;
+    this.dueAt = this.nextDue();
+    this.logEvent(T.POWER_UP, 0xFFFF);
+    this.timer = setInterval(() => this.tick(), 1000);
+  }
+  persist() { LS.set('minipez.simpendant', JSON.stringify({ cfg: this.cfg, log: this.log, lid: this.lid, power: this.power })); }
+  now() { return Math.floor((Date.now() - this.boot) / 1000); }
+  out(s) { setTimeout(() => this.onText(s + '\n'), 30); }
+  since(now) { return this.haveDose ? Math.floor((now - this.lastDose) / 60) : 0xFFFF; }
+  logEvent(type, since, src = 0) {
+    const now = this.now();
+    this.log.push({ t: this.clockAt ? this.clockAt + now : now, clk: this.clockAt ? 1 : 0, type, since: Math.min(since, 0xFFFF), mv: 3980 - Math.floor(this.log.length / 8), pu: this.power & 255, src });
+    this.persist();
+    this.out('Logged ' + EV[type]);
+  }
+  timesOn() { return this.cfg.mode === 1 && this.cfg.times.length > 0 && this.clockAt; }
+  quiet(now) {
+    const c = this.cfg;
+    if (!c.qOn || !this.clockAt || c.qs === c.qe) return false;
+    const m = Math.floor(((this.clockAt + now) % 86400) / 60);
+    return c.qs < c.qe ? (m >= c.qs && m < c.qe) : (m >= c.qs || m < c.qe);
+  }
+  nextDue() {
+    if (!this.timesOn()) return this.anchor + this.cfg.iv * 60;
+    const ref = this.clockAt + this.anchor + (this.anchorIsDose ? this.cfg.cover * 60 : 0);
+    const day = Math.floor(ref / 86400);
+    let best = Infinity;
+    for (let d = 0; d < 2; d++) for (const t of this.cfg.times) { const c = (day + d) * 86400 + t * 60; if (c > ref && c < best) best = c; }
+    return best - this.clockAt;
+  }
+  reschedule(now) { this.dueAt = this.nextDue(); if (this.dueAt - now > 0) { this.dueLogged = false; this.snz = 0; this.snzUntil = 0; } }
+  takeDose(now, early) {
+    this.haveDose = true; this.lastDose = now; this.anchor = now; this.anchorIsDose = true;
+    this.dueLogged = false; this.snz = 0; this.snzUntil = 0; this.reschedule(now);
+    beep(early ? 'early' : 'ok');
+  }
+  openHead() {
+    const now = this.now();
+    const sinceS = this.haveDose ? now - this.lastDose : Infinity;
+    if (this.haveDose && sinceS < 15 * 60) { this.logEvent(T.REOPEN, this.since(now)); return; }
+    const early = this.haveDose && sinceS < this.cfg.early * 60;
+    this.logEvent(early ? T.EARLY : T.DOSE, this.since(now));
+    this.takeDose(now, early);
+  }
+  makeDue() { const now = this.now(); this.dueAt = now; }
+  trySnooze(src) {
+    const now = this.now();
+    if (!this.dueLogged) return 1;
+    if (this.snz >= this.cfg.snzMax) { this.logEvent(T.NO_SNOOZE, this.since(now), src); return 2; }
+    this.snz++; this.snzUntil = now + this.cfg.snz * 60; this.nextRem = this.snzUntil;
+    this.logEvent(T.SNOOZE, this.since(now), src);
+    return 0;
+  }
+  button() { const r = this.trySnooze(1); beep(r === 0 ? 'snooze' : r === 2 ? 'nosnooze' : 'ok'); }
+  tick() {
+    const now = this.now();
+    const q = this.quiet(now);
+    if (!this.dueLogged && now >= this.dueAt && !q) {
+      this.dueLogged = true; this.dueSince = now; this.snz = 0; this.snzUntil = 0;
+      this.logEvent(T.DUE, this.since(now)); this.nextRem = now;
+    }
+    if (this.dueLogged && this.cfg.giveUp && now >= this.dueSince + this.cfg.giveUp * 60) {
+      this.logEvent(T.MISSED, this.since(now));
+      this.anchor = this.dueSince; this.anchorIsDose = false; this.dueLogged = false; this.snz = 0; this.snzUntil = 0;
+      this.dueAt = this.nextDue(); if (this.dueAt <= now) this.dueAt = now + 60;
+    }
+    if (this.dueLogged && !q && now >= this.nextRem) {
+      beep(this.cfg.esc && now - this.dueSince >= this.cfg.esc * 60 ? 'long' : 'remind');
+      this.nextRem = now + this.cfg.rem * 60; this.snzUntil = 0;
+    }
+  }
+  stateName(now) {
+    if (!this.dueLogged) return now >= this.dueAt && this.quiet(now) ? 'quiet' : 'waiting';
+    if (this.quiet(now)) return 'quiet';
+    if (this.snzUntil && this.snzUntil > now) return 'snoozed';
+    return 'due';
+  }
+  statusJson() {
+    const now = this.now();
+    return '#S ' + JSON.stringify({ v: 2, test: 0, sim: 1, clk: this.clockAt ? 1 : 0, up: now, state: this.stateName(now), dueIn: this.dueAt - now,
+      dueFor: this.dueLogged ? now - this.dueSince : -1, lastAgo: this.haveDose ? now - this.lastDose : -1, snz: this.snz,
+      snzLeft: this.snzUntil > now ? this.snzUntil - now : 0, timesOn: this.timesOn() ? 1 : 0, head: this.headShut ? 1 : 0,
+      mv: 3980 - Math.floor(this.log.length / 8), n: this.base + this.log.length, lid: this.lid });
+  }
+  cfgJson() { return '#C ' + JSON.stringify(this.cfg); }
+  handle(line) {
+    const now = this.now();
+    const c = line[0];
+    if (c === 'j') this.out(this.statusJson());
+    else if (c === 'g') this.out(this.cfgJson());
+    else if (c === 'T') { const t = parseInt(line.slice(2), 10); const before = this.clockAt; this.clockAt = t - now; if (!before || Math.abs(this.clockAt - before) > 120) this.logEvent(T.CLOCK_SET, Math.floor(now / 60)); this.reschedule(now); this.out(this.statusJson()); }
+    else if (c === 'z') { const r = this.trySnooze(2); beep(r === 0 ? 'snooze' : r === 2 ? 'nosnooze' : 'ok'); this.out(r === 0 ? '#Z ok' : r === 1 ? '#Z notdue' : '#Z used'); this.out(this.statusJson()); }
+    else if (c === 'd') { this.logEvent(T.MANUAL, this.since(now), 2); this.takeDose(now, false); this.out(this.statusJson()); }
+    else if (c === 'f') { this.out('Finding: beeping for about 10 s'); let k = 0; const iv = setInterval(() => { beep('remind'); if (++k >= 5) clearInterval(iv); }, 1200); }
+    else if (c === 'b') beep('remind');
+    else if (c === 'e') {
+      const [, from = 0, max = 200] = line.split(' ').map(Number);
+      const i0 = Math.max(0, from - this.base);
+      const lines = [];
+      for (let i = i0; i < this.log.length && lines.length < max; i++) {
+        const e = this.log[i];
+        // like the firmware: entries from this power-up made before the clock was set get converted now
+        const conv = !e.clk && e.pu === (this.power & 255) && this.clockAt;
+        lines.push(`#E ${this.base + i},${conv ? e.t + this.clockAt : e.t},${conv ? 1 : e.clk},${e.type},${e.since},${e.mv},${e.pu},${e.src}`);
+      }
+      lines.push(`#E end ${this.base + this.log.length} ${this.lid} ${this.base}`);
+      setTimeout(() => this.onText(lines.join('\n') + '\n'), 60);
+    }
+    else if (c === 'c') {
+      const next = Object.assign({}, this.cfg);
+      let ok = true;
+      for (const tok of line.slice(1).trim().split(/\s+/)) {
+        const [k, v] = tok.split('=');
+        if (k === 'times') { next.times = v ? v.split(',').map(Number).filter(x => x >= 0 && x < 1440).sort((a, b) => a - b).slice(0, 8) : []; }
+        else if (k in next && !isNaN(+v)) next[k] = +v; else ok = false;
+      }
+      if (!ok) { this.out('#C error: not saved'); return; }
+      this.cfg = next; this.persist(); this.logEvent(T.SETTINGS, this.since(now), 2); this.reschedule(now);
+      this.out(this.cfgJson()); this.out(this.statusJson());
+    }
+  }
+}
+
+class SimLink extends Link {
+  constructor() { super(); let saved = null; try { saved = JSON.parse(LS.get('minipez.simpendant') || 'null'); } catch (e) {} this.pendant = new SimPendant(t => this.feed(t), saved); }
+  async open() { await sleep(400); this.connected = true; }
+  async write(text) { for (const line of text.split('\n')) if (line.trim()) setTimeout(() => this.pendant.handle(line.trim()), 40); }
+  close() { this.connected = false; clearInterval(this.pendant.timer); }
+}
+
+/* ---------- sound (simulator only, and a tap sound for feedback) ---------- */
+let audio = null;
+function beep(kind) {
+  if (!simMode) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const pattern = { remind: [[150, 150], [150, 150], [150, 0]], long: [[250, 150], [250, 150], [250, 400], [250, 150], [250, 150], [250, 0]],
+      ok: [[40, 0]], early: [[700, 300], [700, 0]], snooze: [[50, 120], [50, 0]], nosnooze: [[900, 0]] }[kind] || [[100, 0]];
+    let t = audio.currentTime + 0.02;
+    for (const [on, off] of pattern) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 2400; o.type = 'square'; g.gain.value = 0.04;
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + on / 1000);
+      t += (on + off) / 1000;
+    }
+  } catch (e) {}
+}
+
+/* ---------- connection state ---------- */
+let link = null;
+let connState = 'off';   // off | busy | on
+let pollTimer = null;
+let refreshTimer = null;
+let lastStatusAt = 0;
+
+function bleAvailable() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
+
+async function connect(fromGesture = true) {
+  if (connState === 'busy') return;
+  if (simMode) return startLink(new SimLink());
+  if (!bleAvailable()) { showNoBle(); return; }
+  try {
+    setConn('busy');
+    let device = null;
+    if (!fromGesture && navigator.bluetooth.getDevices) {
+      const known = await navigator.bluetooth.getDevices();
+      device = known.find(d => (d.name || '').startsWith('MiniPEZ')) || null;
+      if (!device) { setConn('off'); return; }
+    } else {
+      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [NUS] }, { namePrefix: 'MiniPEZ' }], optionalServices: [NUS] });
+    }
+    if (!fromGesture) {   // a remembered pendant that's out of range shouldn't leave us "Connecting…" for long
+      const l = new BleLink(device);
+      const ok = await Promise.race([l.open().then(() => true, () => false), sleep(10000).then(() => false)]);
+      if (!ok) { l.close(); setConn('off'); return; }
+      return startLink(l, true);
+    }
+    await startLink(new BleLink(device));
+  } catch (e) {
+    setConn('off');
+    if (fromGesture && e && e.name === 'SecurityError') showNoBle(true);
+    else if (fromGesture && e && e.name !== 'NotFoundError') toast('Couldn’t connect: ' + (e.message || e) + '. Is the pendant nearby and switched on?');
+  }
+}
+
+async function startLink(l, opened = false) {
+  setConn('busy');
+  try {
+    if (!opened) await l.open();
+  } catch (e) { setConn('off'); toast('Couldn’t connect: ' + (e.message || e)); return; }
+  link = l;
+  link.onLine = onUnsolicited;
+  link.onDrop = () => { if (link === l) { link = null; setConn('off'); stopPolling(); render(); setTimeout(() => connect(false), 3000); } };
+  setConn('on');
+  try {
+    try { await link.request('T ' + msToLocalEpoch(Date.now()), l2 => l2.startsWith('#S') || l2.startsWith('#T'), 6000); }
+    catch (e) { throw new Error('Connected, but the pendant didn’t answer like firmware v2. Flash minipez_v2.ino, then connect again.'); }
+    await refreshConfig();
+    await refreshStatus();
+    await syncLog();
+  } catch (e) { toast(e.message); }
+  startPolling();
+  render();
+}
+
+function disconnect() { if (link) { const l = link; link = null; l.close(); } setConn('off'); stopPolling(); render(); }
+
+function setConn(s) {
+  connState = s;
+  const chip = $('#connChip');
+  chip.className = 'chip ' + s;
+  chip.innerHTML = s === 'on' ? '<span class="dot"></span> Connected' : s === 'busy' ? 'Connecting…' : 'Connect';
+  chip.setAttribute('aria-label', s === 'on' ? 'Connected to the pendant. Tap to disconnect.' : 'Connect to the pendant');
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(async () => {
+    if (!link || document.hidden) return;
+    try { await refreshStatus(); renderLive(); } catch (e) {}
+  }, 20000);
+}
+function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+function onUnsolicited(line) {
+  if (line.startsWith('Logged ')) {   // the pendant did something: catch up soon
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(async () => { if (!link) return; try { await refreshStatus(); await syncLog(); render(); } catch (e) {} }, 700);
+  }
+}
+
+async function refreshStatus() {
+  const lines = await link.request('j', l => l.startsWith('#S'));
+  takeStatus(lines);
+}
+function takeStatus(lines) {
+  const s = lines.filter(l => l.startsWith('#S')).pop();
+  if (!s) return;
+  store.status = Object.assign(JSON.parse(s.slice(3)), { at: Date.now() });
+  lastStatusAt = Date.now();
+  saveStore();
+  $('#testbar').hidden = !store.status.test;
+}
+async function refreshConfig() {
+  const lines = await link.request('g', l => l.startsWith('#C'));
+  const c = lines.filter(l => l.startsWith('#C {')).pop();
+  if (c) { store.cfg = JSON.parse(c.slice(3)); saveStore(); draft = null; }
+}
+
+async function syncLog() {
+  const st = store.status;
+  if (!st) return;
+  let s = store.sync;
+  if (!s || s.lid !== st.lid) s = { lid: st.lid, next: 0 };
+  let guard = 0;
+  while (s.next < st.n && guard++ < 40) {
+    const lines = await link.request(`e ${s.next} 100`, l => l.startsWith('#E end'), 20000);
+    let got = 0;
+    for (const l of lines) {
+      if (!l.startsWith('#E ') || l.startsWith('#E end')) continue;
+      const [n, t, clk, type, since, mv, pu, src] = l.slice(3).split(',').map(Number);
+      store.entries[`${s.lid}:${n}`] = { lid: s.lid, n, t: clk ? localEpochToMs(t) : null, rel: clk ? null : t, type, since: since === 0xFFFF ? null : since, mv, pu, src };
+      s.next = Math.max(s.next, n + 1);
+      got++;
+    }
+    const end = lines.find(l => l.startsWith('#E end'));
+    if (end) { const base = +end.split(' ')[4]; if (base > s.next) s.next = base; }
+    if (!got) break;
+  }
+  store.sync = s;
+  saveStore();
+}
+
+async function snooze() {
+  if (!link) return toast('Connect to the pendant first.');
+  try {
+    const lines = await link.request('z', l => l.startsWith('#S'));
+    const z = (lines.find(l => l.startsWith('#Z')) || '').slice(3);
+    takeStatus(lines);
+    const cfg = store.cfg || CFG_DEFAULTS;
+    const left = Math.max(0, cfg.snzMax - (store.status ? store.status.snz : 0));
+    if (z === 'ok') toast(`Snoozed for ${cfg.snz} min. ${left ? `${left} snooze${left > 1 ? 's' : ''} left.` : 'No snoozes left after this.'}`);
+    else if (z === 'used') toast('No snoozes left for this dose. Time to take it.');
+    else toast('Nothing is due right now.');
+    await syncLog();
+  } catch (e) { toast(e.message); }
+  render();
+}
+
+async function manualDose() {
+  const ok = await confirmDialog('Log a dose taken another way?', 'Use this for a tablet that didn’t come out of the pendant. It counts as a dose and restarts the timer.', 'Yes, log the dose');
+  if (!ok) return;
+  if (!link) return toast('Connect to the pendant first, so its timer restarts too.');
+  try { const lines = await link.request('d', l => l.startsWith('#S')); takeStatus(lines); await syncLog(); toast('Dose logged. The timer restarted.'); }
+  catch (e) { toast(e.message); }
+  render();
+}
+
+async function findPendant() {
+  if (!link) return toast('Connect to the pendant first.');
+  try { await link.fire('f'); toast('The pendant is beeping for about 10 seconds.'); } catch (e) { toast(e.message); }
+}
+
+/* ---------- derived data ---------- */
+function events() {
+  return Object.values(store.entries).filter(e => e.t != null).sort((a, b) => a.t - b.t || (a.lid === b.lid ? a.n - b.n : 0));
+}
+function doseTimes(evs = events()) { return evs.filter(e => DOSE_TYPES.has(e.type)).map(e => e.t); }
+function lastDoseBefore(ms, doses) {
+  let lo = 0, hi = doses.length - 1, best = null;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (doses[mid] <= ms) { best = doses[mid]; lo = mid + 1; } else hi = mid - 1; }
+  return best;
+}
+
+// Turn the log into dose "episodes": each reminder and what happened to it.
+function episodes(evs) {
+  const eps = [];
+  let open = null, pendingMissed = null;
+  for (const e of evs) {
+    if (e.type === T.POWER_UP) { open = null; pendingMissed = null; }
+    else if (e.type === T.DUE) { open = { due: e.t, snoozes: 0, refused: 0 }; pendingMissed = null; }
+    else if (e.type === T.SNOOZE) { if (open) open.snoozes++; }
+    else if (e.type === T.NO_SNOOZE) { if (open) open.refused++; }
+    else if (e.type === T.MISSED) { if (open) { open.missed = true; open.missedAt = e.t; eps.push(open); pendingMissed = open; open = null; } }
+    else if (DOSE_TYPES.has(e.type)) {
+      if (open) { open.taken = e.t; open.delay = (e.t - open.due) / 60000; open.kind = e.type; eps.push(open); open = null; }
+      else if (pendingMissed) { pendingMissed.missed = false; pendingMissed.late = true; pendingMissed.taken = e.t; pendingMissed.delay = (e.t - pendingMissed.due) / 60000; pendingMissed.kind = e.type; pendingMissed = null; }
+      else eps.push({ due: null, taken: e.t, delay: 0, kind: e.type, before: true, snoozes: 0, refused: 0 });
+    }
+  }
+  if (open) eps.push(Object.assign(open, { pending: true }));
+  return eps;
+}
+
+function analyze(fromMs, toMs) {
+  const evs = events();
+  const inR = t => t >= fromMs && t < toMs;
+  const eps = episodes(evs).filter(ep => inR(ep.due ?? ep.taken) && !ep.pending);
+  const onTimeMin = store.prefs.onTimeMin;
+  const taken = eps.filter(ep => ep.taken != null);
+  const reminded = taken.filter(ep => ep.due != null);
+  const onTime = eps.filter(ep => ep.taken != null && (ep.before || ep.delay <= onTimeMin)).length;
+  const missed = eps.filter(ep => ep.missed).length;
+  const rangeEvs = evs.filter(e => inR(e.t));
+  return {
+    eps, evs: rangeEvs,
+    doses: rangeEvs.filter(e => DOSE_TYPES.has(e.type)).length,
+    total: eps.length, onTime, missed,
+    avgDelay: reminded.length ? reminded.reduce((s, ep) => s + ep.delay, 0) / reminded.length : null,
+    early: rangeEvs.filter(e => e.type === T.EARLY).length,
+    snoozes: rangeEvs.filter(e => e.type === T.SNOOZE).length,
+    refused: rangeEvs.filter(e => e.type === T.NO_SNOOZE).length,
+  };
+}
+
+function diaryWithSince(fromMs = 0, toMs = Infinity) {
+  const doses = doseTimes();
+  return store.diary.filter(d => d.t >= fromMs && d.t < toMs).map(d => {
+    const last = lastDoseBefore(d.t, doses);
+    return Object.assign({}, d, { since: last != null ? (d.t - last) / 60000 : null });
+  }).sort((a, b) => b.t - a.t);
+}
+
+function wearingOff(fromMs, toMs) {
+  const entries = diaryWithSince(fromMs, toMs).filter(d => d.kind === 'feel' && d.state && d.since != null);
+  return BINS.map(b => {
+    const inBin = entries.filter(d => d.since >= b.lo && d.since < b.hi);
+    const off = inBin.filter(d => d.state === 'off').length;
+    const sev = {};
+    for (const s of SYMPTOMS) {
+      const vals = inBin.map(d => d.sym && d.sym[s.id]).filter(v => v != null);
+      sev[s.id] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    }
+    return { label: b.label, n: inBin.length, off, share: inBin.length ? off / inBin.length : null, sev };
+  });
+}
+
+function tabletsLeft() {
+  if (!store.tablets) return null;
+  const used = events().filter(e => (e.type === T.DOSE || e.type === T.EARLY) && e.t >= store.tablets.at).length;
+  return store.tablets.loaded - used;
+}
+
+/* ---------- UI state ---------- */
+let tab = 'today';
+let draft = null;            // schedule form
+let feelDraft = null;        // diary form
+let histRange = 7;
+
+const ICONS = {
+  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  diary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h11l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg>',
+  history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  schedule: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+};
+const TABS = [['today', 'Today'], ['diary', 'Diary'], ['history', 'History'], ['schedule', 'Schedule'], ['more', 'More']];
+
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map(([id, name]) => `<button data-tab="${id}" class="${tab === id ? 'sel' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${ICONS[id]}<span>${name}</span></button>`).join('');
+}
+
+function render() {
+  renderTabs();
+  renderSimBar();
+  const v = $('#view');
+  v.innerHTML = { today: viewToday, diary: viewDiary, history: viewHistory, schedule: viewSchedule, more: viewMore }[tab]();
+  if (tab === 'history') wireChart();
+}
+function renderLive() { if (tab === 'today') { const el = $('#statusCard'); if (el) el.outerHTML = statusCard(); } }
+
+function renderSimBar() {
+  const bar = $('#simbar');
+  bar.hidden = !simMode;
+  if (!simMode) return;
+  bar.innerHTML = `<b>Simulated pendant.</b> Nothing here is real data. Use these to act out the pendant:
+    <div class="row"><button data-act="sim-due">Make a dose due</button><button data-act="sim-open">Open the head</button><button data-act="sim-button">Press its button</button></div>`;
+}
+
+/* ---------- Today ---------- */
+function liveStatus() {
+  const s = store.status;
+  if (!s) return null;
+  const age = (Date.now() - s.at) / 1000;
+  return Object.assign({}, s, { age, dueAt: s.at + s.dueIn * 1000, lastAt: s.lastAgo >= 0 ? s.at - s.lastAgo * 1000 : null, snoozeEnd: s.snzLeft ? s.at + s.snzLeft * 1000 : null });
+}
+
+function statusCard() {
+  const s = liveStatus();
+  const cfg = store.cfg || CFG_DEFAULTS;
+  if (!s) {
+    return `<section id="statusCard" class="card status"><p class="label">Not connected yet</p>
+      <p class="sub">Connect to the pendant to see when the next dose is due. The pendant keeps reminding either way.</p>
+      <button class="btn primary" data-act="connect">Connect to the pendant</button></section>`;
+  }
+  const live = connState === 'on' && s.age < 60;
+  const stale = !live;
+  const asOf = stale ? `<p class="small muted">Last seen at ${fmtTime(s.at)}. ${connState === 'on' ? '' : 'Connect for the latest.'}</p>` : '';
+  const agoMin = s.lastAt ? (Date.now() - s.lastAt) / 60000 : 0;
+  const lastLine = s.lastAt ? `Last dose ${fmtTime(s.lastAt)} (${agoMin < 1 ? 'just now' : fmtDur(agoMin) + ' ago'})` : 'No dose logged since the pendant was switched on';
+  const snzLeft = Math.max(0, cfg.snzMax - s.snz);
+  let state = s.state;
+  // when we're working from an old reading, move it forward ourselves
+  if (stale && state === 'waiting' && Date.now() >= s.dueAt) state = 'due';
+  if (stale && state === 'snoozed' && s.snoozeEnd && Date.now() >= s.snoozeEnd) state = 'due';
+
+  if (state === 'due') {
+    const since = s.dueFor >= 0 ? s.dueFor / 60 + (Date.now() - s.at) / 60000 : (Date.now() - s.dueAt) / 60000;
+    return `<section id="statusCard" class="card status due ${stale ? 'stale' : ''}" role="alert">
+      <p class="label">⚠ Dose due</p>
+      <p class="big">${since < 1 ? 'Now' : fmtDur(since) + ' ago'}</p>
+      <p class="sub">${lastLine}</p>${asOf}
+      <button class="btn primary" data-act="snooze" ${snzLeft && link ? '' : 'disabled'}>Snooze ${cfg.snz} min <span class="hint">· ${snzLeft ? `${snzLeft} of ${cfg.snzMax} left` : 'none left'}</span></button>
+      <p class="small muted">Opening the pendant logs the dose and stops the reminder.</p>
+    </section>`;
+  }
+  if (state === 'snoozed') {
+    return `<section id="statusCard" class="card status snoozed ${stale ? 'stale' : ''}">
+      <p class="label">Snoozed</p>
+      <p class="big">${fmtTime(s.snoozeEnd)}</p>
+      <p class="sub">It will remind again then. ${snzLeft ? `${snzLeft} snooze${snzLeft > 1 ? 's' : ''} left.` : 'No snoozes left after this one.'}</p>
+      <p class="sub">${lastLine}</p>${asOf}</section>`;
+  }
+  if (state === 'quiet') {
+    const qe = minToClock(cfg.qe);
+    return `<section id="statusCard" class="card status quiet ${stale ? 'stale' : ''}">
+      <p class="label">Quiet hours</p>
+      <p class="big">${qe}</p>
+      <p class="sub">A dose is due. The pendant stays silent until ${qe}, then reminds.</p>
+      <p class="sub">${lastLine}</p>${asOf}</section>`;
+  }
+  const mins = Math.max(0, (s.dueAt - Date.now()) / 60000);
+  return `<section id="statusCard" class="card status ${stale ? 'stale' : ''}">
+    <p class="label">Next dose</p>
+    <p class="big">${fmtTime(s.dueAt)}</p>
+    <p class="sub">in ${fmtDur(Math.ceil(mins))}${s.timesOn ? '' : cfg.mode === 1 ? ' · fixed times start once the clock is set' : ''}</p>
+    <p class="sub">${lastLine}</p>${asOf}</section>`;
+}
+
+function feelButtons(selected, act) {
+  return `<div class="feel">${STATES.map(st => `<button data-act="${act}" data-state="${st.id}" class="${selected === st.id ? 'sel' : ''}" aria-pressed="${selected === st.id}"><b>${st.name}</b><span>${st.hint}</span></button>`).join('')}</div>`;
+}
+
+function viewToday() {
+  const left = tabletsLeft();
+  const s = liveStatus();
+  const lowBat = s && s.mv && s.mv < 3500;
+  const todayStart = startOfDay(Date.now());
+  const day = dayData(todayStart);
+  return `
+    ${statusCard()}
+    ${lowBat ? `<p class="badline">The pendant’s battery is low (${(s.mv / 1000).toFixed(2)} V). Charge it today.</p>` : ''}
+    ${left != null && left <= 2 ? `<p class="${left <= 0 ? 'badline' : 'warnline'}">${left <= 0 ? 'The pendant is probably empty.' : `About ${left} tablet${left > 1 ? 's' : ''} left in the pendant.`} Refill it, then tap “I just refilled” in More.</p>` : ''}
+    <section class="card">
+      <h2>How are you feeling?</h2>
+      <p class="small muted">One tap saves it with the time since your last dose.</p>
+      ${feelButtons(null, 'quickfeel')}
+    </section>
+    <section class="card">
+      <h2>Today</h2>
+      ${dayStrip(day)}
+      ${stripLegend()}
+      ${day.items.length ? `<ul class="evlist">${day.items.slice(-6).map(evItem).join('')}</ul>` : '<p class="small muted">Nothing logged yet today.</p>'}
+    </section>
+    <div class="row2">
+      <button class="btn quiet-btn" data-act="manual">Took it another way</button>
+      <button class="btn quiet-btn" data-act="find">Find the pendant</button>
+    </div>
+    ${left != null && left > 2 ? `<p class="small muted">About ${left} tablets left in the pendant.</p>` : ''}`;
+}
+
+/* ---------- day strips ---------- */
+function dayData(dayStart) {
+  const dayEnd = dayStart + 86400000;
+  const eps = episodes(events());
+  const items = [];
+  for (const e of events()) {
+    if (e.t < dayStart || e.t >= dayEnd) continue;
+    if (DOSE_TYPES.has(e.type)) {
+      const ep = eps.find(x => x.taken === e.t);
+      let how = e.type === T.MANUAL ? 'Dose taken another way' : e.type === T.EARLY ? 'Dose, early' : 'Dose';
+      if (ep && ep.due != null) how += ep.delay < 1 ? ' (on the reminder)' : ` (${fmtDur(ep.delay)} after the reminder)`;
+      else if (ep && ep.before) how += ' (before the reminder)';
+      items.push({ t: e.t, kind: 'dose', text: how });
+    } else if (e.type === T.MISSED) {
+      const ep = eps.find(x => x.missedAt === e.t);
+      items.push({ t: e.t, kind: ep && ep.late ? 'late' : 'missed', text: ep && ep.late ? 'Reminder stopped; dose came later' : 'Missed: reminder stopped' });
+    } else if (e.type === T.DUE) items.push({ t: e.t, kind: 'due', text: 'Reminder' });
+    else if (e.type === T.SNOOZE) items.push({ t: e.t, kind: 'snooze', text: `Snoozed (${SRC[e.src] || 'pendant'})` });
+    else if (e.type === T.NO_SNOOZE) items.push({ t: e.t, kind: 'snooze', text: 'Snooze refused: none left' });
+    else if (e.type === T.REOPEN) items.push({ t: e.t, kind: 'other', text: 'Opened again (same dose)' });
+  }
+  for (const d of diaryWithSince(dayStart, dayEnd)) {
+    items.push({ t: d.t, kind: 'feel', text: d.kind === 'meal' ? `Meal${d.note ? ': ' + d.note : ''}` : `${STATE_NAME[d.state] || 'Symptoms'}${d.since != null ? ` · ${fmtDur(d.since)} after a dose` : ''}${symSummary(d)}` });
+  }
+  items.sort((a, b) => a.t - b.t);
+  return { start: dayStart, items };
+}
+function symSummary(d) {
+  const parts = SYMPTOMS.filter(s => d.sym && d.sym[s.id] > 0).map(s => `${s.name.toLowerCase()} ${SEV[d.sym[s.id]].toLowerCase()}`);
+  return (parts.length ? ' · ' + parts.join(', ') : '') + (d.note ? ` · “${d.note}”` : '');   // plain text: escape where it's shown
+}
+function evItem(it) { return `<li><span class="muted">${fmtTime(it.t)}</span><span>${esc(it.text)}</span></li>`; }
+
+const MARK = {
+  dose: (x) => `<rect x="${x - 1.25}" y="4" width="2.5" height="18" rx="1.25" fill="var(--ink)"/>`,
+  missed: (x) => `<g stroke="var(--bad-mark)" stroke-width="2.5" stroke-linecap="round"><path d="M${x - 4} 7l8 8M${x + 4} 7l-8 8"/></g>`,
+  feel: (x) => `<circle cx="${x}" cy="27" r="3.5" fill="var(--gold-mark)" stroke="var(--card)" stroke-width="2"/>`,
+};
+function dayStrip(day) {
+  const W = 288, x = t => ((t - day.start) / 86400000) * W;
+  const cfg = store.cfg || CFG_DEFAULTS;
+  let quiet = '';
+  if (cfg.qOn && cfg.qs !== cfg.qe) {
+    const a = cfg.qs / 1440 * W, b = cfg.qe / 1440 * W;
+    quiet = a < b ? `<rect x="${a}" y="2" width="${b - a}" height="22" fill="var(--quiet)"/>` : `<rect x="0" y="2" width="${b}" height="22" fill="var(--quiet)"/><rect x="${a}" y="2" width="${W - a}" height="22" fill="var(--quiet)"/>`;
+  }
+  const ticks = [0, 6, 12, 18, 24].map(h => `<text x="${h / 24 * W}" y="44" font-size="10" fill="var(--ink-3)" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${h === 0 || h === 24 ? '12a' : h === 12 ? '12p' : h > 12 ? (h - 12) + 'p' : h + 'a'}</text>`).join('');
+  const now = Date.now();
+  const nowLine = now >= day.start && now < day.start + 86400000 ? `<line x1="${x(now)}" x2="${x(now)}" y1="0" y2="31" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="2 2"/>` : '';
+  const marks = day.items.map(it => it.kind === 'dose' ? MARK.dose(x(it.t)) : it.kind === 'missed' ? MARK.missed(x(it.t)) : it.kind === 'feel' ? MARK.feel(x(it.t)) : '').join('');
+  const label = `${fmtDay(day.start)}: ${day.items.filter(i => i.kind === 'dose').length} doses, ${day.items.filter(i => i.kind === 'missed').length} missed, ${day.items.filter(i => i.kind === 'feel').length} diary entries`;
+  return `<svg viewBox="0 -2 ${W} 50" role="img" aria-label="${label}">${quiet}<line x1="0" x2="${W}" y1="13" y2="13" stroke="var(--line)" stroke-width="1"/>${nowLine}${marks}${ticks}</svg>`;
+}
+function stripLegend() {
+  return `<div class="legend"><span><svg width="10" height="18" viewBox="0 0 10 18"><rect x="3.75" y="0" width="2.5" height="18" rx="1.25" fill="var(--ink)"/></svg> Dose</span>
+    <span><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="var(--bad-mark)" stroke-width="2.5" stroke-linecap="round"/></svg> Missed</span>
+    <span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="var(--gold-mark)"/></svg> Diary entry</span>
+    <span><svg width="16" height="12" viewBox="0 0 16 12"><rect width="16" height="12" fill="var(--quiet)"/></svg> Quiet hours</span></div>`;
+}
+
+/* ---------- Diary ---------- */
+function newFeelDraft(state = null) { return { state, sym: {}, note: '', when: 'now', time: '' }; }
+function viewDiary() {
+  feelDraft = feelDraft || newFeelDraft();
+  const f = feelDraft;
+  const recent = diaryWithSince().slice(0, 12);
+  return `
+    <section class="card">
+      <h2>How are you feeling?</h2>
+      ${feelButtons(f.state, 'feel')}
+    </section>
+    <section class="card">
+      <h3>Symptoms <span class="muted small">(optional)</span></h3>
+      ${SYMPTOMS.map(s => `<div class="sev"><b>${s.name}</b><div class="seg" role="group" aria-label="${s.name}">${SEV.map((name, i) => `<button data-act="sev" data-sym="${s.id}" data-v="${i}" class="${(f.sym[s.id] ?? -1) === i ? 'sel' : ''}" aria-pressed="${(f.sym[s.id] ?? -1) === i}">${name}</button>`).join('')}</div></div>`).join('')}
+    </section>
+    <section class="card">
+      <div class="seg2"><button data-act="when" data-v="now" class="${f.when === 'now' ? 'sel' : ''}">Now</button><button data-act="when" data-v="earlier" class="${f.when === 'earlier' ? 'sel' : ''}">Earlier today</button></div>
+      ${f.when === 'earlier' ? `<label class="field">Time<input type="time" id="feelTime" value="${f.time || ''}"></label>` : ''}
+      <label class="field">Note <span class="muted small">(optional)</span><textarea id="feelNote" placeholder="e.g. after a walk, skipped lunch">${esc(f.note)}</textarea></label>
+      <button class="btn gold" data-act="savefeel">Save entry</button>
+      <button class="btn quiet-btn" data-act="meal">Log a meal now</button>
+      <p class="note">Protein can change how levodopa works, so the neurologist may ask about meal times.</p>
+    </section>
+    <section class="card">
+      <h2>Recent entries</h2>
+      ${recent.length ? recent.map(d => `<div class="entry"><div><b>${fmtDay(d.t)}, ${fmtTime(d.t)}</b><br>${d.kind === 'meal' ? 'Meal' : esc(STATE_NAME[d.state] || 'Symptoms only')}${d.since != null ? ` <span class="muted">· ${fmtDur(d.since)} after a dose</span>` : ''}<span class="small">${esc(symSummary(d))}</span></div><button data-act="deldiary" data-id="${d.id}" aria-label="Delete this entry">✕</button></div>`).join('') : '<p class="small muted">No entries yet.</p>'}
+    </section>`;
+}
+
+function keepFeelInputs() {
+  const n = $('#feelNote'); if (n) feelDraft.note = n.value;
+  const t = $('#feelTime'); if (t) feelDraft.time = t.value;
+}
+
+function addDiary(entry) {
+  entry.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  store.diary.push(entry);
+  saveStore();
+  return entry;
+}
+
+/* ---------- History ---------- */
+function viewHistory() {
+  const to = startOfDay(Date.now()) + 86400000;
+  const from = histRange ? to - histRange * 86400000 : 0;
+  const a = analyze(from, to);
+  const wo = wearingOff(from, to);
+  const nWo = wo.reduce((s, b) => s + b.n, 0);
+  const days = [];
+  const firstDay = histRange ? from : (events()[0] ? startOfDay(events()[0].t) : startOfDay(Date.now()));
+  for (let d = to - 86400000; d >= firstDay && days.length < 60; d -= 86400000) days.push(dayData(d));
+  const pct = a.total ? Math.round(100 * a.onTime / a.total) : null;
+  return `
+    <div class="ranges" role="group" aria-label="Range">${[[7, '7 days'], [30, '30 days'], [0, 'All']].map(([v, n]) => `<button data-act="range" data-v="${v}" class="${histRange === v ? 'sel' : ''}" aria-pressed="${histRange === v}">${n}</button>`).join('')}</div>
+    <div class="tiles">
+      <div class="tile"><div class="n">${pct != null ? pct + '%' : '—'}</div><div class="t">On time</div><div class="d">${a.total ? `${a.onTime} of ${a.total} doses, within ${store.prefs.onTimeMin} min` : 'No reminders yet'}</div></div>
+      <div class="tile"><div class="n">${a.missed}</div><div class="t">Missed</div><div class="d">reminder stopped, no dose</div></div>
+      <div class="tile"><div class="n">${a.avgDelay != null ? fmtDur(a.avgDelay) : '—'}</div><div class="t">Average delay</div><div class="d">from reminder to dose</div></div>
+      <div class="tile"><div class="n">${a.doses}</div><div class="t">Doses taken</div><div class="d">${a.early ? `${a.early} early` : 'none early'}</div></div>
+      <div class="tile"><div class="n">${a.snoozes}</div><div class="t">Snoozes</div><div class="d">${a.refused ? `${a.refused} refused, none left` : 'none refused'}</div></div>
+      <div class="tile"><div class="n">${nWo}</div><div class="t">Feeling entries</div><div class="d">with a dose before them</div></div>
+    </div>
+    <section class="card">
+      <h2>When does “Off” happen?</h2>
+      <p class="small muted">Share of diary entries marked Off, by time since the last dose. If Off rises before the next dose, that’s worth showing the neurologist.</p>
+      ${nWo >= 5 ? wearingChart(wo) : `<p class="warnline">Log at least 5 “How are you feeling?” entries to see this. ${nWo ? `So far: ${nWo}.` : ''}</p>`}
+      ${nWo ? symTable(wo) : ''}
+    </section>
+    <section class="card">
+      <h2>Day by day</h2>
+      ${stripLegend()}
+      ${days.map(d => {
+        const doses = d.items.filter(i => i.kind === 'dose').length, missed = d.items.filter(i => i.kind === 'missed').length;
+        return `<details class="day"><summary><div class="dayhead"><b>${fmtDay(d.start)}</b><span class="muted">${doses} dose${doses === 1 ? '' : 's'}${missed ? ` · ${missed} missed` : ''}</span></div>${dayStrip(d)}</summary>
+          ${d.items.length ? `<ul class="evlist">${d.items.map(evItem).join('')}</ul>` : '<p class="small muted">Nothing logged.</p>'}</details>`;
+      }).join('')}
+    </section>`;
+}
+
+function wearingChart(wo) {
+  const W = 320, H = 190, padL = 34, padB = 34, padT = 22, cw = (W - padL) / wo.length, bw = Math.min(40, cw - 14);
+  const y = v => padT + (1 - v) * (H - padT - padB);
+  const grid = [0, 0.5, 1].map(v => `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${padL - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="var(--ink-3)">${v * 100}%</text>`).join('');
+  const bars = wo.map((b, i) => {
+    const cx = padL + cw * i + cw / 2;
+    if (b.share == null) return `<text x="${cx}" y="${y(0) - 6}" font-size="11" text-anchor="middle" fill="var(--ink-3)">no entries</text><text x="${cx}" y="${H - 16}" font-size="12" text-anchor="middle" fill="var(--ink-2)">${b.label}</text>`;
+    const top = y(b.share), h = Math.max(0, y(0) - top);
+    const r = Math.min(4, h / 2);
+    const path = h > 0 ? `M${cx - bw / 2} ${y(0)}V${top + r}q0 -${r} ${r} -${r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}Z` : '';
+    return `<g class="hit" data-tip="${b.label} min: ${b.off} of ${b.n} entries Off (${Math.round(b.share * 100)}%)">
+      <rect x="${cx - cw / 2 + 2}" y="${padT}" width="${cw - 4}" height="${H - padT - padB}" fill="transparent"/>
+      ${path ? `<path d="${path}" fill="var(--gold-mark)"/>` : ''}
+      <text x="${cx}" y="${top - 6}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink)">${Math.round(b.share * 100)}%</text>
+      <text x="${cx}" y="${H - 16}" font-size="12" text-anchor="middle" fill="var(--ink-2)">${b.label}</text>
+      <text x="${cx}" y="${H - 3}" font-size="10" text-anchor="middle" fill="var(--ink-3)">n=${b.n}</text></g>`;
+  }).join('');
+  return `<div class="chart" id="woChart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of entries marked Off by minutes since the last dose: ${wo.map(b => `${b.label} min ${b.share == null ? 'no entries' : Math.round(b.share * 100) + '% of ' + b.n}`).join('; ')}">
+    ${grid}<line x1="${padL}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink-3)" stroke-width="1"/>${bars}</svg><div class="tip" id="woTip"></div></div>
+    <p class="note">Minutes since the last dose. Bars with few entries (small n) can swing a lot.</p>`;
+}
+function wireChart() {
+  const c = $('#woChart'); if (!c) return;
+  const tip = $('#woTip');
+  c.querySelectorAll('.hit').forEach(g => {
+    const show = () => { const r = g.getBoundingClientRect(), cr = c.getBoundingClientRect(); tip.textContent = g.dataset.tip; tip.style.left = (r.left - cr.left + r.width / 2) + 'px'; tip.style.top = '20px'; tip.style.display = 'block'; };
+    g.addEventListener('pointerenter', show); g.addEventListener('click', show);
+    g.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+  });
+}
+function symTable(wo) {
+  const any = SYMPTOMS.filter(s => wo.some(b => b.sev[s.id] != null));
+  if (!any.length) return '';
+  return `<h3 style="margin-top:8px">Average symptom rating by time since dose</h3><p class="note">0 none · 1 mild · 2 moderate · 3 severe</p>
+    <table class="t"><thead><tr><th>Minutes</th>${any.map(s => `<th class="num">${s.name}</th>`).join('')}</tr></thead>
+    <tbody>${wo.map(b => `<tr><td>${b.label}</td>${any.map(s => `<td class="num">${b.sev[s.id] != null ? b.sev[s.id].toFixed(1) : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- Schedule ---------- */
+function getDraft() { if (!draft) draft = JSON.parse(JSON.stringify(Object.assign({}, CFG_DEFAULTS, store.cfg || {}))); return draft; }
+function sel(id, value, options, fmt) { return `<select id="${id}">${options.map(o => `<option value="${o}" ${o === value ? 'selected' : ''}>${fmt(o)}</option>`).join('')}</select>`; }
+function viewSchedule() {
+  const d = getDraft();
+  const onPendant = store.cfg;
+  const changed = onPendant && JSON.stringify(Object.assign({}, CFG_DEFAULTS, onPendant)) !== JSON.stringify(d);
+  return `
+    ${!link ? `<p class="warnline">Not connected. ${onPendant ? 'These are the settings the pendant had when you last connected.' : 'These are the pendant’s default settings.'} Connect to save changes.</p>` : ''}
+    <section class="card">
+      <h2>When are doses due?</h2>
+      <div class="seg2"><button data-act="mode" data-v="0" class="${d.mode === 0 ? 'sel' : ''}">Every few hours</button><button data-act="mode" data-v="1" class="${d.mode === 1 ? 'sel' : ''}">At set times</button></div>
+      ${d.mode === 0 ? `
+        <p class="small muted">Counts from the last dose taken.</p>
+        <div class="stepper"><button data-act="iv" data-v="-15" aria-label="15 minutes less">−</button><div class="val" aria-live="polite">${fmtDur(d.iv)}</div><button data-act="iv" data-v="15" aria-label="15 minutes more">+</button></div>`
+      : `
+        <p class="small muted">Up to 8 times a day. A dose up to ${d.cover} min before a time counts for that time.</p>
+        ${d.times.map((t, i) => `<div class="timesrow"><input type="time" data-time="${i}" value="${minToHM(t).padStart(5, '0')}" aria-label="Dose time ${i + 1}"><button data-act="deltime" data-i="${i}" aria-label="Remove this time">✕</button></div>`).join('')}
+        ${d.times.length < 8 ? `<button class="btn quiet-btn" data-act="addtime">+ Add a time</button>` : ''}
+        ${!d.times.length ? '<p class="warnline">Add at least one time. Until then the pendant counts every few hours.</p>' : ''}`}
+    </section>
+    <section class="card">
+      <h2>Quiet hours</h2>
+      <label class="toggle">No beeping at night<input type="checkbox" id="qOn" ${d.qOn ? 'checked' : ''}></label>
+      ${d.qOn ? `<div class="row2"><label class="field">From<input type="time" id="qs" value="${minToHM(d.qs).padStart(5, '0')}"></label><label class="field">Until<input type="time" id="qe" value="${minToHM(d.qe).padStart(5, '0')}"></label></div>
+      <p class="small muted">A dose that falls due at night is reminded at the end of quiet hours.</p>` : ''}
+    </section>
+    <section class="card">
+      <h2>Reminders</h2>
+      <label class="field">Repeat the reminder every${sel('rem', d.rem, [2, 5, 10, 15], v => v + ' min')}</label>
+      <label class="field">Make it longer once it’s been due for${sel('esc', d.esc, [0, 10, 15, 30], v => v ? v + ' min' : 'Never')}</label>
+      <label class="field">Stop and mark it missed after${sel('giveUp', d.giveUp, [0, 30, 60, 90, 120], v => v ? fmtDur(v) : 'Never: keep reminding')}</label>
+    </section>
+    <section class="card">
+      <h2>Snooze</h2>
+      <p class="small muted">From this app or the pendant’s button. Limited on purpose: an alarm you can snooze forever is easy to miss.</p>
+      <label class="field">Each snooze lasts${sel('snz', d.snz, [5, 10, 15, 20, 30], v => v + ' min')}</label>
+      <label class="field">Snoozes allowed per dose${sel('snzMax', d.snzMax, [0, 1, 2, 3], v => v ? String(v) : 'None')}</label>
+    </section>
+    <section class="card">
+      <h2>Early warning</h2>
+      <label class="field">Warn if a dose comes sooner than${sel('early', d.early, [0, 30, 45, 60, 90], v => v ? fmtDur(v) + ' after the last' : 'Never')}</label>
+      ${d.mode === 1 ? `<label class="field">A dose counts for the next set time if it’s within${sel('cover', d.cover, [15, 30, 45, 60], v => v + ' min before it')}</label>` : ''}
+    </section>
+    <p class="small muted">These settings change when reminders happen. The dose schedule itself is decided with the neurologist.</p>
+    <button class="btn primary" data-act="savecfg" ${link && (changed || !onPendant) ? '' : 'disabled'}>${link ? (changed || !onPendant ? 'Save to the pendant' : 'Saved on the pendant') : 'Connect to save'}</button>
+    ${changed ? '<button class="btn quiet-btn" data-act="resetdraft">Undo my changes</button>' : ''}`;
+}
+function readScheduleInputs() {
+  const d = getDraft();
+  for (const id of ['rem', 'esc', 'giveUp', 'snz', 'snzMax', 'early', 'cover']) { const el = document.getElementById(id); if (el) d[id] = +el.value; }
+  const q = $('#qOn'); if (q) d.qOn = q.checked ? 1 : 0;
+  const qs = $('#qs'), qe = $('#qe'); if (qs && qs.value) d.qs = clockToMin(qs.value); if (qe && qe.value) d.qe = clockToMin(qe.value);
+  document.querySelectorAll('[data-time]').forEach(el => { if (el.value) d.times[+el.dataset.time] = clockToMin(el.value); });
+}
+async function saveSchedule() {
+  readScheduleInputs();
+  const d = draft;
+  d.times = [...new Set(d.times)].sort((a, b) => a - b);
+  const cmds = [`c mode=${d.mode} iv=${d.iv} rem=${d.rem} snz=${d.snz} snzMax=${d.snzMax}`,
+    `c qOn=${d.qOn} qs=${d.qs} qe=${d.qe} early=${d.early} cover=${d.cover}`,
+    `c esc=${d.esc} giveUp=${d.giveUp} times=${d.times.join(',')}`];
+  if (!d.times.length) cmds[2] = `c esc=${d.esc} giveUp=${d.giveUp} times=`;
+  try {
+    for (const c of cmds) {
+      const lines = await link.request(c, l => l.startsWith('#S') || l.startsWith('#C error'));
+      if (lines.some(l => l.startsWith('#C error'))) throw new Error('The pendant didn’t accept a setting. Nothing after it was saved.');
+      takeStatus(lines);
+    }
+    await refreshConfig();
+    await syncLog();
+    toast('Saved on the pendant.');
+  } catch (e) { toast(e.message); }
+  render();
+}
+
+/* ---------- More ---------- */
+function viewMore() {
+  const s = liveStatus();
+  const cfg = store.cfg;
+  const left = tabletsLeft();
+  const nEntries = Object.keys(store.entries).length;
+  const batPct = s && s.mv ? Math.max(0, Math.min(100, Math.round((s.mv - 3500) / (4150 - 3500) * 100))) : null;
+  return `
+    <section class="card">
+      <h2>Pendant</h2>
+      <div class="kv">
+        <span>Connection</span><span>${connState === 'on' ? (simMode ? 'Simulated' : 'Connected') : 'Not connected'}</span>
+        ${s ? `<span>Battery</span><span>${(s.mv / 1000).toFixed(2)} V${batPct != null ? ` · about ${batPct}%` : ''}</span>
+        <span>Head sensor</span><span>${s.head ? 'Shut (magnet seen)' : 'Open'}</span>
+        <span>Clock</span><span>${s.clk ? 'Set from this phone' : 'Not set'}</span>
+        <span>Firmware</span><span>v${s.v}${s.test ? ' · TEST_MODE' : ''}</span>
+        <span>Last reading</span><span>${fmtTime(s.at)}</span>` : ''}
+        <span>Log entries on this phone</span><span>${nEntries}</span>
+      </div>
+      ${connState === 'on' ? '<p class="note">The head sensor updates every 20 s while connected; it’s a quick check that the magnet and Hall switch work.</p>' : ''}
+      <div class="row2">
+        ${connState === 'on' ? '<button class="btn quiet-btn" data-act="disconnect">Disconnect</button>' : '<button class="btn primary" data-act="connect">Connect</button>'}
+        <button class="btn quiet-btn" data-act="find">Find the pendant</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Tablets</h2>
+      <p class="small muted">The pendant can’t count tablets, so the app counts doses since the last refill.</p>
+      <div class="stepper"><button data-act="tabs" data-v="-1" aria-label="One fewer">−</button><div class="val">${store.tabletsDraft ?? (store.tablets ? store.tablets.loaded : 8)} loaded</div><button data-act="tabs" data-v="1" aria-label="One more">+</button></div>
+      <button class="btn gold" data-act="refill">I just refilled</button>
+      ${store.tablets ? `<p class="small">Refilled ${fmtDay(store.tablets.at)}, ${fmtTime(store.tablets.at)} with ${store.tablets.loaded}. <b>About ${Math.max(0, left)} left.</b></p>` : ''}
+    </section>
+    <section class="card">
+      <h2>Report for the neurologist</h2>
+      <label class="field">Name on the report <span class="muted small">(optional)</span><input type="text" id="repName" value="${esc(store.prefs.name)}" autocomplete="off"></label>
+      <label class="field">Period${sel('repRange', store.prefs.repRange || 30, [7, 14, 30, 90], v => `Last ${v} days`)}</label>
+      <button class="btn primary" data-act="report">Open the printable report</button>
+    </section>
+    <section class="card">
+      <h2>Your data</h2>
+      <p class="small muted">Everything stays on this phone. Nothing is sent anywhere.</p>
+      <label class="field">Count a dose as on time if it’s within${sel('onTime', store.prefs.onTimeMin, [5, 10, 15, 20, 30], v => v + ' min of the reminder')}</label>
+      <button class="btn quiet-btn" data-act="csv">Download a spreadsheet (CSV)</button>
+      <div class="row2"><button class="btn quiet-btn" data-act="backup">Back up</button><button class="btn quiet-btn" data-act="restore">Restore</button></div>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+      <button class="btn danger" data-act="wipe">Erase everything on this phone</button>
+    </section>
+    <section class="card">
+      <h2>Try it without the pendant</h2>
+      <label class="toggle">Use a simulated pendant<input type="checkbox" id="simToggle" ${simMode ? 'checked' : ''}></label>
+      <p class="small muted">The simulator keeps its data separate from the real log.</p>
+    </section>
+    <p class="note">MiniPEZ records what happened: reminders, doses and how you felt. It doesn’t give medical advice; questions about doses go to the neurologist.</p>`;
+}
+
+/* ---------- report ---------- */
+function openReport() {
+  const days = store.prefs.repRange || 30;
+  const to = startOfDay(Date.now()) + 86400000, from = to - days * 86400000;
+  const a = analyze(from, to);
+  const wo = wearingOff(from, to);
+  const cfg = store.cfg || CFG_DEFAULTS;
+  const schedule = cfg.mode === 1 && cfg.times.length ? 'At ' + cfg.times.map(minToClock).join(', ') : `Every ${fmtDur(cfg.iv)} after the last dose`;
+  const rows = [];
+  for (let d = to - 86400000; d >= from; d -= 86400000) {
+    const dayEps = a.eps.filter(ep => startOfDay(ep.due ?? ep.taken) === d);
+    const dayDiary = store.diary.filter(x => startOfDay(x.t) === d && x.kind === 'feel');
+    if (!dayEps.length && !dayDiary.length) continue;
+    const doses = a.evs.filter(e => DOSE_TYPES.has(e.type) && startOfDay(e.t) === d);
+    const del = dayEps.filter(ep => ep.due != null && ep.taken != null);
+    rows.push(`<tr><td>${fmtDay(d)}</td><td class="num">${doses.length}</td><td>${doses.map(e => fmtTime(e.t)).join(', ')}</td><td class="num">${dayEps.filter(ep => ep.missed).length}</td><td class="num">${del.length ? fmtDur(del.reduce((s, ep) => s + ep.delay, 0) / del.length) : '—'}</td><td class="num">${dayDiary.filter(x => x.state === 'off').length} of ${dayDiary.length}</td></tr>`);
+  }
+  const notes = diaryWithSince(from, to).filter(d => d.note || (d.sym && Object.values(d.sym).some(v => v > 0)));
+  const pct = a.total ? Math.round(100 * a.onTime / a.total) + '%' : '—';
+  $('#report').innerHTML = `
+    <div class="bar"><button class="p" data-act="print">Print</button><button data-act="sharereport">Save or send as a file</button><button data-act="closereport">Close</button></div>
+    <h1>Dose and symptom report${store.prefs.name ? ': ' + esc(store.prefs.name) : ''}</h1>
+    <p>${fmtDayLong(from)} to ${fmtDayLong(to - 1)}. Recorded by the MiniPEZ pill pendant and its app${simMode ? ' — <b>SIMULATED DATA, NOT REAL</b>' : ''}.</p>
+    <p>Reminder schedule on the pendant: ${schedule}. Quiet hours: ${cfg.qOn ? `${minToClock(cfg.qs)} to ${minToClock(cfg.qe)}` : 'off'}.</p>
+    <h2>Doses</h2>
+    <div class="tiles4">
+      <div><b>${a.doses}</b>doses taken</div><div><b>${pct}</b>on time (within ${store.prefs.onTimeMin} min of the reminder; ${a.onTime} of ${a.total})</div><div><b>${a.missed}</b>missed (reminder stopped with no dose)</div>
+      <div><b>${a.avgDelay != null ? fmtDur(a.avgDelay) : '—'}</b>average delay after the reminder</div><div><b>${a.early}</b>early doses (sooner than ${fmtDur(cfg.early)} after the previous)</div><div><b>${a.snoozes}</b>snoozes</div>
+    </div>
+    <h2>“Off” time by minutes since the last dose</h2>
+    <p>From the diary: entries marked Off, out of all entries in that window.</p>
+    <table><thead><tr><th>Minutes since dose</th>${BINS.map(b => `<th class="num">${b.label}</th>`).join('')}</tr></thead>
+    <tbody><tr><td>Off / entries</td>${wo.map(b => `<td class="num">${b.n ? `${b.off} / ${b.n} (${Math.round(b.share * 100)}%)` : '—'}</td>`).join('')}</tr>
+    ${SYMPTOMS.filter(s => wo.some(b => b.sev[s.id] != null)).map(s => `<tr><td>${s.name} (0–3)</td>${wo.map(b => `<td class="num">${b.sev[s.id] != null ? b.sev[s.id].toFixed(1) : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <h2>Day by day</h2>
+    ${rows.length ? `<table><thead><tr><th>Day</th><th class="num">Doses</th><th>Times</th><th class="num">Missed</th><th class="num">Avg delay</th><th class="num">Off entries</th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '<p>Nothing recorded in this period.</p>'}
+    <h2>Diary notes and symptoms</h2>
+    ${notes.length ? `<table><thead><tr><th>When</th><th>Since dose</th><th>State</th><th>Symptoms and note</th></tr></thead><tbody>${notes.map(d => `<tr><td>${fmtDay(d.t)} ${fmtTime(d.t)}</td><td>${d.since != null ? fmtDur(d.since) : '—'}</td><td>${d.kind === 'meal' ? 'Meal' : esc(STATE_NAME[d.state] || '—')}</td><td>${esc(symSummary(d).replace(/^ · /, ''))}</td></tr>`).join('')}</tbody></table>` : '<p>No notes in this period.</p>'}
+    <p style="margin-top:18px">This report lists what the pendant and diary recorded. It isn’t a diagnosis or a recommendation.</p>`;
+  document.body.classList.add('reporting');
+  window.scrollTo(0, 0);
+}
+
+// The report as a standalone page: opens in Files or any browser, and prints from there.
+const REPORT_FILE_CSS = 'body{font-family:"Times New Roman",Times,serif;color:#000;margin:24px;max-width:900px}h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:22px 0 8px;border-bottom:1px solid #999;padding-bottom:4px}p,td,th,li{font-size:14px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}td.num,th.num{text-align:right}.tiles4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles4 div{border:1px solid #bbb;padding:6px 8px}.tiles4 b{font-size:20px;display:block}.bar{display:none}@page{margin:16mm}';
+function shareReport() {
+  const body = $('#report').innerHTML;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MiniPEZ report</title><style>${REPORT_FILE_CSS}</style></head><body>${body}</body></html>`;
+  download(`minipez_report_${simMode ? 'SIMULATED_' : ''}${localDate()}.html`, html, 'text/html');
+}
+
+/* ---------- export / backup ---------- */
+// Inside the Claude artifact viewer a plain download link does nothing; its downloads capability does.
+let dlNs = (window.claude && window.claude.use) ? undefined : null;
+if (dlNs === undefined) window.claude.use('downloads').then(ns => { dlNs = ns; }, () => { dlNs = null; });
+async function download(name, text, type) {
+  if (dlNs) {
+    try { await dlNs.save({ filename: name, data: text }); }
+    catch (e) { if (!e || e.name !== 'AbortError') toast('The file wasn’t saved' + (e && e.message ? ': ' + e.message : '.')); }
+    return;
+  }
+  // iPhone browsers (Bluefy, Safari) ignore download links; the share sheet can save to Files, AirDrop or mail it
+  try {
+    const file = new File([text], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportCsv() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const iso = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const out = [];   // [time, order, line]: pendant entries keep their log order, diary entries follow within the same moment
+  events().forEach((e, i) => out.push([e.t, i, [iso(e.t), 'pendant', EV[e.type] || e.type, e.type === T.CLOCK_SET ? '' : (e.since ?? ''), SRC[e.src] || '', (e.mv / 1000).toFixed(2)].map(q).join(',')]));
+  diaryWithSince().forEach(d => out.push([d.t, 1e9, [iso(d.t), 'diary', d.kind === 'meal' ? 'MEAL' : (STATE_NAME[d.state] || 'SYMPTOMS'), d.since != null ? Math.round(d.since) : '', symSummary(d).replace(/^ · /, ''), ''].map(q).join(',')]));
+  out.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const rows = [['time', 'source', 'event', 'minutes_since_last_dose', 'details', 'battery_V'].join(','), ...out.map(r => r[2])];
+  download(`minipez_${simMode ? 'SIMULATED_' : ''}${localDate()}.csv`, rows.join('\n'), 'text/csv');
+}
+function backup() { download(`minipez_backup_${simMode ? 'SIMULATED_' : ''}${localDate()}.json`, JSON.stringify(store), 'application/json'); }
+function restore(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const b = JSON.parse(r.result);
+      if (!b || typeof b.entries !== 'object' || !Array.isArray(b.diary)) throw new Error();
+      Object.assign(store.entries, b.entries);
+      const ids = new Set(store.diary.map(d => d.id));
+      for (const d of b.diary) if (!ids.has(d.id)) store.diary.push(d);
+      if (!store.tablets && b.tablets) store.tablets = b.tablets;
+      saveStore(); toast(`Restored. ${Object.keys(b.entries).length} log entries and ${b.diary.length} diary entries merged.`); render();
+    } catch (e) { toast('That file isn’t a MiniPEZ backup.'); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- toast and dialogs ---------- */
+let toastTimer = null;
+function toast(msg, actionLabel, action) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${actionLabel ? `<button id="toastAct">${esc(actionLabel)}</button>` : ''}`;
+  t.style.display = 'flex';
+  if (actionLabel) $('#toastAct').onclick = () => { t.style.display = 'none'; action(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, actionLabel ? 7000 : 4500);
+}
+function confirmDialog(title, body, yes, danger = false) {
+  return new Promise(resolve => {
+    const scrim = $('#scrim');
+    $('#dialog').innerHTML = `<h3>${esc(title)}</h3><p>${esc(body)}</p><button class="btn ${danger ? 'danger' : 'primary'}" id="dYes">${esc(yes)}</button><button class="btn quiet-btn" id="dNo">Cancel</button>`;
+    scrim.style.display = 'flex';
+    const done = v => { scrim.style.display = 'none'; resolve(v); };
+    $('#dYes').onclick = () => done(true);
+    $('#dNo').onclick = () => done(false);
+    $('#dYes').focus();
+  });
+}
+function showNoBle(blocked = false) {
+  const scrim = $('#scrim');
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  $('#dialog').innerHTML = `<h3>${blocked ? 'Bluetooth is blocked here' : 'This browser can’t use Bluetooth'}</h3>
+    <p>${blocked ? 'This page is open inside a viewer that doesn’t allow Bluetooth. Open the app from its own https:// address (for example your GitHub Pages copy) in Chrome or Bluefy.' : ios ? 'On an iPhone, open this page in the free <b>Bluefy</b> browser from the App Store. Safari and Chrome on iPhone can’t reach Bluetooth devices from a web page.' : 'Open this page in <b>Chrome</b> on Android or on a computer. The page has to be opened from an https:// address (or localhost).'}</p>
+    <button class="btn primary" id="dSim">Try the simulated pendant</button><button class="btn quiet-btn" id="dNo">Close</button>`;
+  scrim.style.display = 'flex';
+  $('#dNo').onclick = () => { scrim.style.display = 'none'; };
+  $('#dSim').onclick = () => { scrim.style.display = 'none'; setSim(true); };
+}
+
+function setSim(on) {
+  if (link) disconnect();
+  simMode = on;
+  LS.set('minipez.mode', on ? 'sim' : 'real');
+  loadStore();
+  draft = null; feelDraft = null;
+  $('#testbar').hidden = true;
+  render();
+  if (on) connect(true);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-act],[data-tab],#connChip');
+  if (!b) return;
+  if (b.id === 'connChip') { if (connState === 'on') disconnect(); else connect(true); return; }
+  if (b.dataset.tab) {
+    if (tab === 'schedule') readScheduleInputs();
+    tab = b.dataset.tab; render(); window.scrollTo(0, 0); return;
+  }
+  const act = b.dataset.act;
+  const sim = link && link.pendant;
+  switch (act) {
+    case 'connect': connect(true); break;
+    case 'disconnect': disconnect(); break;
+    case 'snooze': snooze(); break;
+    case 'manual': manualDose(); break;
+    case 'find': findPendant(); break;
+    case 'sim-due': if (sim) { sim.makeDue(); setTimeout(() => refreshStatus().then(render).catch(() => {}), 1300); } else toast('Turn the simulator on in More.'); break;
+    case 'sim-open': if (sim) sim.openHead(); break;
+    case 'sim-button': if (sim) sim.button(); break;
+    case 'quickfeel': {
+      const e = addDiary({ t: Date.now(), kind: 'feel', state: b.dataset.state, sym: {}, note: '' });
+      const d = diaryWithSince().find(x => x.id === e.id);
+      toast(`Saved: ${STATE_NAME[e.state]}${d && d.since != null ? `, ${fmtDur(d.since)} after the last dose` : ''}.`, 'Undo', () => { store.diary = store.diary.filter(x => x.id !== e.id); saveStore(); render(); });
+      render(); break;
+    }
+    case 'feel': keepFeelInputs(); feelDraft.state = feelDraft.state === b.dataset.state ? null : b.dataset.state; render(); break;
+    case 'sev': { keepFeelInputs(); const k = b.dataset.sym, v = +b.dataset.v; if (feelDraft.sym[k] === v) delete feelDraft.sym[k]; else feelDraft.sym[k] = v; const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'when': keepFeelInputs(); feelDraft.when = b.dataset.v; { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
+    case 'savefeel': {
+      const f = feelDraft;
+      f.note = ($('#feelNote') || {}).value || '';
+      let t = Date.now();
+      if (f.when === 'earlier') {
+        const v = ($('#feelTime') || {}).value;
+        if (!v) { toast('Pick the time first.'); break; }
+        const d = new Date(); d.setHours(...v.split(':').map(Number), 0, 0); t = d.getTime();
+        if (t > Date.now()) { toast('That time is later than now.'); break; }
+      }
+      if (!f.state && !Object.keys(f.sym).length && !f.note.trim()) { toast('Pick how you feel, a symptom, or write a note.'); break; }
+      addDiary({ t, kind: 'feel', state: f.state, sym: Object.assign({}, f.sym), note: f.note.trim() });
+      feelDraft = newFeelDraft(); toast('Saved.'); render(); window.scrollTo(0, 0); break;
+    }
+    case 'meal': { const e = addDiary({ t: Date.now(), kind: 'meal', note: (($('#feelNote') || {}).value || '').trim() }); toast('Meal logged.', 'Undo', () => { store.diary = store.diary.filter(x => x.id !== e.id); saveStore(); render(); }); render(); break; }
+    case 'deldiary': if (await confirmDialog('Delete this entry?', 'It will be removed from this phone.', 'Delete', true)) { store.diary = store.diary.filter(x => x.id !== b.dataset.id); saveStore(); render(); } break;
+    case 'range': histRange = +b.dataset.v; render(); break;
+    case 'mode': readScheduleInputs(); getDraft().mode = +b.dataset.v; if (draft.mode === 1 && !draft.times.length) draft.times = [480]; render(); break;
+    case 'iv': readScheduleInputs(); { const d = getDraft(); d.iv = Math.max(15, Math.min(600, d.iv + +b.dataset.v)); } render(); break;
+    case 'addtime': readScheduleInputs(); { const d = getDraft(); const last = d.times.length ? d.times[d.times.length - 1] : 420; d.times.push(Math.min(1439, last + 120)); } render(); break;
+    case 'deltime': readScheduleInputs(); getDraft().times.splice(+b.dataset.i, 1); render(); break;
+    case 'resetdraft': draft = null; render(); break;
+    case 'savecfg': if (link) saveSchedule(); break;
+    case 'tabs': store.tabletsDraft = Math.max(1, Math.min(30, (store.tabletsDraft ?? (store.tablets ? store.tablets.loaded : 8)) + +b.dataset.v)); render(); break;
+    case 'refill': store.tablets = { loaded: store.tabletsDraft ?? (store.tablets ? store.tablets.loaded : 8), at: Date.now() }; delete store.tabletsDraft; saveStore(); toast(`Refill noted: ${store.tablets.loaded} tablets.`); render(); break;
+    case 'report': store.prefs.name = $('#repName').value.trim(); store.prefs.repRange = +$('#repRange').value; saveStore(); openReport(); break;
+    case 'print': window.print(); break;
+    case 'sharereport': shareReport(); break;
+    case 'closereport': document.body.classList.remove('reporting'); render(); break;
+    case 'csv': exportCsv(); break;
+    case 'backup': backup(); break;
+    case 'restore': $('#restoreFile').click(); break;
+    case 'wipe': if (await confirmDialog('Erase everything on this phone?', 'The dose log copied from the pendant and every diary entry will be deleted from this phone. Back up first if you might need them. The pendant’s own log is not touched.', 'Erase everything', true)) { LS.del(storeKey()); loadStore(); render(); toast('Erased.'); } break;
+  }
+});
+document.addEventListener('change', ev => {
+  const id = ev.target.id;
+  if (id === 'simToggle') setSim(ev.target.checked);
+  else if (id === 'onTime') { store.prefs.onTimeMin = +ev.target.value; saveStore(); }
+  else if (id === 'restoreFile' && ev.target.files[0]) restore(ev.target.files[0]);
+  else if (id === 'qOn') { readScheduleInputs(); render(); }
+  else if (tab === 'schedule') readScheduleInputs();
+});
+document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && link) { try { await refreshStatus(); await syncLog(); render(); } catch (e) {} }
+});
+setInterval(() => { if (!document.body.classList.contains('reporting')) renderLive(); }, 15000);
+
+/* ---------- start ---------- */
+simMode = LS.get('minipez.mode') === 'sim';
+loadStore();
+setConn('off');
+render();
+if (simMode) connect(true);
+else if (bleAvailable()) connect(false);   // reconnect quietly to a pendant this phone already knows
+</script>
+</body>
+</html>
